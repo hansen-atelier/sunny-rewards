@@ -66,6 +66,7 @@ input,select{border-radius:14px;border:1.5px solid var(--line);font-family:"Quic
 .st{font-size:.75rem;font-weight:800;border-radius:99px;padding:3px 10px;white-space:nowrap}.st.p{background:var(--acc2)}.st.d{background:#e2f3dc;color:#25561b}
 .conf{position:fixed;top:0;left:0;width:10px;height:14px;border-radius:3px;pointer-events:none;z-index:99}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.th{position:relative}.th img{width:64px;height:64px;object-fit:cover;border-radius:12px;border:2px solid var(--line)}.th button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:99px;border:0;background:#d9534f;color:#fff;font-size:.7rem;cursor:pointer;padding:0}
 </style></head><body><div class="wrap"><header><h1><span class="sun">☀️</span> Sunny <em>Rewards</em></h1><div class="pill" id="bal">0 pts</div></header><main id="v"><p class="mut">Loading…</p></main></div>
 <nav><button data-p="tasks">✅ Tasks</button><button data-p="points">⭐ Points</button></nav>
 <script>
@@ -77,6 +78,11 @@ let S={tasks:[],points:0,log:[],claims:[],done:{},rate:{robux:20,rm:1},earned:0,
 function boom(){if(matchMedia("(prefers-reduced-motion:reduce)").matches)return;const cs=["#ffd84a","#ff9f2e","#ff7a45","#fff1a8","#ffb02e","#f6e05e"],w=innerWidth,h=innerHeight;for(let i=0;i<70;i++){const d=document.createElement("i");d.className="conf";d.style.background=cs[i%cs.length];document.body.appendChild(d);const x=w/2+(Math.random()-.5)*60,dx=(Math.random()-.5)*w*.9,up=h*(.25+Math.random()*.35);d.animate([{transform:`translate(${x}px,${h*.6}px) rotate(0)`,opacity:1},{transform:`translate(${x+dx*.6}px,${h*.6-up}px) rotate(${Math.random()*360}deg)`,opacity:1,offset:.4},{transform:`translate(${x+dx}px,${h+40}px) rotate(${Math.random()*900}deg)`,opacity:.9}],{duration:1600+Math.random()*900,easing:"cubic-bezier(.2,.7,.4,1)"}).onfinish=()=>d.remove()}}
 function shrink(f){return new Promise((res,rej)=>{const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const m=1000,k=Math.min(1,m/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=i.width*k;c.height=i.height*k;c.getContext("2d").drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",.8)};i.onerror=rej;i.src=u})}
 const kd=t=>t.kind||(t.hw?"hw":"chore");
+const b64=blob=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(",")[1]);f.onerror=no;f.readAsDataURL(blob)});
+const pend={};
+function proofUI(t){const id=t.id,p=pend[id]||[];
+ if(busy[id])return '<div class="msg wt">Checking… ⏳</div>';
+ return `${p.length?`<div class="thumbs">${p.map((x,i)=>`<span class="th"><img src="${x.url}" alt=""><button data-rmp="${id}:${i}">✕</button></span>`).join("")}</div>`:""}${p.length<5?`<label class="b g" style="text-align:center;display:block;cursor:pointer;padding:10px">📷 ${p.length?"Add another photo":"Take photo"}<input type="file" accept="image/*" capture="environment" class="hid" data-add="${id}"></label>`:""}${p.length?`<button class="b" data-sub="${id}">✅ Submit ${p.length} photo${p.length>1?"s":""} for checking</button>`:""}<p class="mut" style="margin:0">${p.length?"Add more pages if you need to (up to 5).":"You can send up to 5 photos, for example every page."}</p>`}
 async function load(){const r=await api("/state");
  if(r.error){if(!ready)$("#v").innerHTML=`<div class="msg no">${esc(r.error)}</div>`;return}
  S=r;ready=true;if(!(document.activeElement&&document.activeElement.tagName==="INPUT")&&!Object.values(busy).some(Boolean))render()}
@@ -84,7 +90,7 @@ function render(){$("#bal").textContent=S.points+" pts";
  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.p===page));
  if(page==="points"){renderPts();return}
  $("#v").innerHTML="<h2>Today’s tasks</h2>"+(S.tasks.length?'<div class="grid">'+S.tasks.map(t=>{const d=S.done[t.id]===S.today;
-  return `<div class="card task ${d?"done":""}"><div class="row"><span class="t">${esc(t.title)}</span><span class="pts s">+${t.points}</span></div><div class="m">${kd(t)==="hw"?"📚 Homework"+(t.subject?" · "+esc(t.subject):"")+" · photo of your own work with today’s date written on it":kd(t)==="photo"?"🧹 Chore · photo proof needed":"🧹 Chore"}</div>${d?'<div class="msg ok">Done today 🎉</div>':kd(t)!=="chore"?`<label class="b" style="text-align:center;display:block;cursor:pointer;padding:10px">${busy[t.id]?"Checking…":"📷 Take photo"}<input type="file" accept="image/*" capture="environment" class="hid" data-hw="${t.id}" ${busy[t.id]?"disabled":""}></label>`:`<button class="b" data-do="${t.id}">Mark done</button>`}${notes[t.id]?`<div class="msg ${notes[t.id].c}">${esc(notes[t.id].m)}</div>`:""}</div>`}).join("")+"</div>":'<p class="mut">No tasks yet. Ask a parent to add some!</p>')}
+  return `<div class="card task ${d?"done":""}"><div class="row"><span class="t">${esc(t.title)}</span><span class="pts s">+${t.points}</span></div><div class="m">${kd(t)==="hw"?"📚 Homework"+(t.subject?" · "+esc(t.subject):"")+" · photo of your own work with today’s date written on it":kd(t)==="photo"?"🧹 Chore · photo proof needed":"🧹 Chore"}</div>${d?'<div class="msg ok">Done today 🎉</div>':kd(t)!=="chore"?proofUI(t):`<button class="b" data-do="${t.id}">Mark done</button>`}${notes[t.id]?`<div class="msg ${notes[t.id].c}">${esc(notes[t.id].m)}</div>`:""}</div>`}).join("")+"</div>":'<p class="mut">No tasks yet. Ask a parent to add some!</p>')}
 function renderPts(){
  const v=$("#v"),p=S.points,e=S.earned||0;
  const B=[["🥉","Bronze",100],["🥈","Silver",500],["🥇","Gold",1000],["💎","Diamond",2500]],nx=B.find(b=>e<b[2]);
@@ -102,16 +108,18 @@ document.addEventListener("click",e=>{const c=e.target.closest("[data-chip]");if
 document.addEventListener("input",e=>{if(e.target.id==="rbx")prv("robux");if(e.target.id==="rmv")prv("rm")});
 document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.p){page=b.dataset.p;render();return}
+ if(b.dataset.rmp){const[id,i]=b.dataset.rmp.split(":");(pend[id]||[]).splice(+i,1);render();return}
+ if(b.dataset.sub){const id=b.dataset.sub,p=pend[id]||[];if(!p.length)return;busy[id]=1;notes[id]=null;render();
+  const r=await api("/proof",{id,images:p.map(x=>x.data)});
+  if(r.error)notes[id]={c:"wt",m:r.error};
+  else if(r.verdict==="pass"){S=r.state;pend[id]=[];boom();notes[id]={c:"ok",m:"✅ "+(r.reason||"Great job!")}}
+  else notes[id]={c:"no",m:"🔁 Please retake or redo: "+r.reason};
+  busy[id]=0;render();return}
  if(b.dataset.do){b.disabled=true;const r=await api("/complete",{id:b.dataset.do});if(r.state){S=r.state;boom()}render();return}
  if(b.dataset.red){const el=$(b.dataset.red==="rm"?"#rmv":"#rbx");const r=await api("/redeem",{type:b.dataset.red,pts:+el.value});if(r.state)S=r.state;render();const rn=$("#rn");if(rn)rn.innerHTML=r.error?`<div class="msg no">${esc(r.error)}</div>`:`<div class="msg ok">Requested ${esc(r.what)}! Ask a parent to pay it out.</div>`}});
-document.addEventListener("change",async e=>{const id=e.target.dataset&&e.target.dataset.hw;if(!id||!e.target.files[0])return;
- busy[id]=1;notes[id]=null;render();
- try{const blob=await shrink(e.target.files[0]);const image=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(",")[1]);f.onerror=no;f.readAsDataURL(blob)});
-  const r=await api("/proof",{id,image});
-  if(r.error)notes[id]={c:"wt",m:r.error};
-  else if(r.verdict==="pass"){S=r.state;boom();notes[id]={c:"ok",m:"✅ "+(r.reason||"Great job!")}}
-  else notes[id]={c:"no",m:"🔁 Please retake or redo: "+r.reason}
- }catch(err){notes[id]={c:"wt",m:"Couldn't check the photo. Please try again."}}
- busy[id]=0;render()});
+document.addEventListener("change",async e=>{const id=e.target.dataset&&e.target.dataset.add;if(!id||!e.target.files.length)return;
+ for(const f of e.target.files){if((pend[id]||[]).length>=5)break;
+  try{const blob=await shrink(f);const data=await b64(blob);(pend[id]=pend[id]||[]).push({data,url:URL.createObjectURL(blob)})}catch(x){notes[id]={c:"wt",m:"Couldn't read that photo. Try again."}}}
+ render()});
 setInterval(load,10000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});load();
 </script></body></html>
